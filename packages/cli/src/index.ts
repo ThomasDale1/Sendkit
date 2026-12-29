@@ -1,12 +1,5 @@
 import {Command} from 'commander';
-
-type TelegramResponse = {
-    ok: boolean;
-    result?: {
-        message_id?: number;
-    };
-    description?: string;
-}
+import {sendTelegramMessage} from 'sendkit-core'
 
 const program = new Command();
 
@@ -27,31 +20,18 @@ program
             console.error('Error: Both chatId and message are required.');
             process.exit(1);
         }
-        const response = await fetch(
-            `https://api.telegram.org/bot${token}/sendMessage`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    chat_id: chatId,
-                    text: message
-                })   
-            }
-        );
-        const data = await response.json() as TelegramResponse;
-        if(!response.ok || !data.ok) {
-            console.error(`Error sending message: ${data.description || response.statusText}`);
+        try{
+            const result = await sendTelegramMessage({
+                botToken: token,
+                chatId,
+                message,
+            });
+            console.log(`Sent Telegram message to chat ${result.chatId}`)
+            console.log(`Telegram message ID: ${result.messageId}`)
+        }catch(error){
+            const detail = error instanceof Error ? error.message : String(error)
+            console.error(`Error sending Telegram message: ${detail}`);
             process.exit(1);
-        }
-
-        const messageId = data.result?.message_id;
-        
-        console.log(`Sent Telegram message to chat ${chatId}`);
-
-        if(messageId !== undefined) {
-            console.log(`Telegram message ID: ${messageId}`);
         }
     });
 
